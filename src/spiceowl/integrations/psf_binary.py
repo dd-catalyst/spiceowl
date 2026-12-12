@@ -173,6 +173,10 @@ def detect_waveform_format(path: str | Path) -> str:
                 return "psfbin"
         f.seek(0)
         head = f.read(4096)
+    from .ngspice_raw import looks_like_ngspice_raw
+
+    if looks_like_ngspice_raw(p):
+        return "ngspiceraw"
     if b"\x00" not in head:
         text = head.decode("utf-8", errors="ignore")
         if "HEADER" in text and "Log Generator" not in text and ("TYPE" in text or "SWEEP" in text or "VALUE" in text):
@@ -1253,7 +1257,7 @@ class _PsfAsciiReader:
 
 
 def open_waveform_reader(path: str | Path):
-    """Open a streaming waveform reader for PSF Binary, PSFXL, or PSF ASCII."""
+    """Open a streaming waveform reader for PSF Binary, PSFXL, PSF ASCII or an ngspice rawfile."""
     p = Path(path)
     if p.is_symlink() or not p.is_file():
         raise PsfError("Waveform path must be an existing regular file.", "psf_missing")
@@ -1264,6 +1268,10 @@ def open_waveform_reader(path: str | Path):
         return _PsfxlReader(p)
     if fmt == "psfascii":
         return _PsfAsciiReader(p)
+    if fmt == "ngspiceraw":
+        from .ngspice_raw import NgspiceRawReader
+
+        return NgspiceRawReader(p)
     raise PsfError(f"Unsupported or unrecognized waveform format for '{p.name}'.", "psf_unsupported")
 
 
